@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Trasporto pubblico aeroporto–centro città · 27 aeroporti · 2025-2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0f1117;
+  color: #c9d1d9;
+  padding: 28px 28px 48px;
+  width: 1000px;
+  margin: 0 auto;
+}
+h1 { font-size: 1.05rem; color: #e6edf3; font-weight: 600; margin-bottom: 3px; }
+.sub { font-size: 0.74rem; color: #8b949e; margin-bottom: 18px; line-height: 1.65; }
+.chart-box { background: #161b22; border: 1px solid #21262d; border-radius: 10px; padding: 20px 20px 12px; margin-bottom: 18px; }
+canvas { display: block; }
+.legend { display: flex; gap: 20px; font-size: 11px; color: #8b949e; margin-top: 10px; flex-wrap: wrap; }
+.leg-item { display: flex; align-items: center; gap: 5px; }
+.leg-sq { width: 10px; height: 10px; border-radius: 2px; }
+.leg-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.notes-box { background: #161b22; border: 1px solid #21262d; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+.notes-title { font-size: 0.65rem; letter-spacing: 2.5px; text-transform: uppercase; color: #6e7681; margin-bottom: 14px; }
+.notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.note-item { padding: 7px 10px 7px 0; border-bottom: 1px solid rgba(255,255,255,0.045); }
+.note-item:nth-child(2n) { padding-left: 14px; border-left: 1px solid rgba(255,255,255,0.045); }
+.note-head { font-size: 0.745rem; color: #e6edf3; font-weight: 600; margin-bottom: 2px; }
+.note-price { font-size: 0.695rem; color: #58a6ff; margin-bottom: 2px; }
+.note-body { font-size: 0.685rem; color: #6e7681; line-height: 1.55; }
+
+.footer { font-size: 0.68rem; color: #6e7681; line-height: 1.65; border-top: 1px solid #21262d; padding-top: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Trasporto pubblico aeroporto ↔ centro città — 27 aeroporti internazionali</h1>
+<div class="sub">
+  Prezzo biglietto A/R in € (equivalente) ordinato per costo crescente · distanza km dal centro (pallino arancio, asse inferiore) · dati 2025–2026<br>
+  Tassi di cambio apr 2026: USD 0.92 · GBP 1.17 · CHF 1.04 · NOK 0.089 · SEK 0.087 · DKK 0.134 · CZK 0.040 · PLN 0.232 · HUF 0.0026
+</div>
+
+<div class="chart-box">
+  <canvas id="mainChart" role="img"
+    aria-label="Grafico a barre orizzontali ordinato per prezzo crescente: 27 aeroporti internazionali, prezzi A/R trasporto pubblico. Da WAW €2 (min) ad ARN €56 (max).">
+    Prezzi A/R crescenti: WAW €2, LIN €4, MIA €4, ATL €5, ORD €5, PRG €3, CPH €8, HEL €8, FRA €13, ZRH €14, BUD €12, MAD €9, AMS €12, BRU €11, FCO €28, LAX €18, MXP €25, JFK €21, EWR €29, ORY €28, CDG €28, VIE €25, LHR €36, OSL €46, LTN €47, STN €51, ARN €56.
+  </canvas>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-sq" style="background:#3266ad"></div><span>Prezzo A/R in € equiv. (asse superiore)</span></div>
+    <div class="leg-item"><div class="leg-dot" style="background:#e8914a"></div><span>Distanza km dal centro (asse inferiore)</span></div>
+  </div>
+</div>
+
+<div class="notes-box">
+  <div class="notes-title">Note per aeroporto — ordinati per prezzo A/R crescente</div>
+  <div class="notes-grid" id="notesGrid"></div>
+</div>
+
+<div class="footer">
+  * A/R = biglietto andata e ritorno ufficiale dove disponibile, altrimenti OW × 2. Prezzi tariffa ordinaria adulto (no advance). MXP: A/R ufficiale Malpensa Express €25 entro 30gg (vs €30 OW×2). VIE: CAT A/R ufficiale €24.90. ARN: Arlanda Express A/R SEK 640 (~€56) valido 90gg. OSL: Flytoget A/R NOK 516 (~€46); alternativa Vy treno NOK 129 OW (~€11.5). PRG: bus/trolleybus pubblico + metro con stesso biglietto CZK 50; Airport Express CZK 200. LIN: metro M4 €2.20 OW, dal 2022 diretto all'aeroporto. BRU: supplemento Brussels Airport €6.90 incluso nel prezzo. CPH: biglietto 3 zone DKK 36 (~€5) OW.
+</div>
+
+<script>
+const raw = [
+  { code:'WAW', city:'Varsavia',         iata:'WAW', transport:'SKM S2/S3 (treno urbano)',      owLoc:4.4,  rtLoc:8.8,  curr:'PLN', rate:0.232, km:10, note:'Biglietto standard ZTM zona 1, valido 75 min. Stazione sotto Terminal A. 20 min per Centrum.' },
+  { code:'LIN', city:'Milano Linate',    iata:'LIN', transport:'Metro M4 Blue Line (ATM)',      owLoc:2.20, rtLoc:4.40, curr:'EUR', rate:1,     km:7,  note:'€2.20 OW, ticket 90 min ATM. M4 dal 2022, diretto in 12-15 min fino a San Babila. Bus 73 alternativa stessa tariffa.' },
+  { code:'MIA', city:'Miami',            iata:'MIA', transport:'Metrorail Orange Line',         owLoc:2.25, rtLoc:4.5,  curr:'USD', rate:0.92,  km:11, note:'Flat $2.25. Prima prendere MIA Mover gratuito. ~15 min per Brickell/Downtown.' },
+  { code:'ATL', city:'Atlanta',          iata:'ATL', transport:'MARTA Red/Gold Line',           owLoc:2.50, rtLoc:5.0,  curr:'USD', rate:0.92,  km:16, note:'Flat $2.50 qualsiasi distanza. Stazione MARTA nel terminal domestico. ~25 min per Five Points.' },
+  { code:'ORD', city:"Chicago O'Hare",   iata:'ORD', transport:'CTA Blue Line',                 owLoc:2.50, rtLoc:5.0,  curr:'USD', rate:0.92,  km:27, note:'Flat $2.50. Servizio 24h. ~45 min per Loop/Chicago Centro. Stazione direttamente in aeroporto.' },
+  { code:'PRG', city:'Praga',            iata:'PRG', transport:'Bus/trolleybus 59 + Metro A',   owLoc:50,   rtLoc:100,  curr:'CZK', rate:0.040, km:17, note:'CZK 50 (€2) biglietto 90 min. Trolleybus 59 → Veleslavín (Metro A) in 15 min. Stesso ticket per metro. AE diretto: CZK 200.' },
+  { code:'CPH', city:'Copenaghen',       iata:'CPH', transport:'Metro M2 / Treno (3 zone)',     owLoc:36,   rtLoc:72,   curr:'DKK', rate:0.134, km:8,  note:'DKK 36 (~€5) OW biglietto 3 zone, valido 90 min su metro/treno/bus. Metro ogni 4-6 min, 13 min per centrum.' },
+  { code:'HEL', city:'Helsinki',         iata:'HEL', transport:'Treno I/P (HSL ABC ticket)',    owLoc:4.0,  rtLoc:8.0,  curr:'EUR', rate:1,     km:19, note:'€4 OW biglietto ABC HSL, valido su tutta rete. Stazione sotto terminal. ~30 min per Rautatientori/Centrale.' },
+  { code:'FRA', city:'Francoforte',      iata:'FRA', transport:'S-Bahn S8/S9 (RMV)',            owLoc:6.6,  rtLoc:13.2, curr:'EUR', rate:1,     km:12, note:'€6.60 OW tariffa preisstufe 4 (dal 1/1/2025). Regionalbahnhof sotto T1. ~15 min per Hauptbahnhof.' },
+  { code:'ZRH', city:'Zurigo',           iata:'ZRH', transport:'SBB S-Bahn (S2/S16/S24)',       owLoc:6.8,  rtLoc:13.6, curr:'CHF', rate:1.04,  km:10, note:'CHF 6.80 OW (ottobre 2025). Stazione direttamente sotto il terminal. ~10 min per Zürich HB.' },
+  { code:'BUD', city:'Budapest',         iata:'BUD', transport:'Bus 100E (aeroporto diretto)',  owLoc:2200, rtLoc:4400, curr:'HUF', rate:0.0026,km:24, note:'HUF 2200 (~€6) OW. ~30 min per Deák tér. Non coperto dalla Budapest Card. Bus dedicato aeroporto.' },
+  { code:'MAD', city:'Madrid Barajas',   iata:'MAD', transport:'Metro Línea 8',                 owLoc:4.5,  rtLoc:9.0,  curr:'EUR', rate:1,     km:18, note:'€1.50-2 biglietto base + €3 supplemento aeroporto = ~€4.50 OW. Stazioni T2/T3 e T4 (cambio T4s→T4).' },
+  { code:'AMS', city:'Amsterdam',        iata:'AMS', transport:'NS treno (Schiphol → CS)',      owLoc:6.2,  rtLoc:12.4, curr:'EUR', rate:1,     km:17, note:'€6.20 OW (NS, 2025). Stazione sotto il terminal. ~16 min per Amsterdam Centraal. Treni ogni 10-15 min.' },
+  { code:'BRU', city:'Bruxelles',        iata:'BRU', transport:'SNCB (incl. Diabolo surcharge)',owLoc:11.2, rtLoc:22.4, curr:'EUR', rate:1,     km:12, note:'~€11.20 OW (biglietto + supplemento aeroporto €6.90 incluso). ~17 min per Bruxelles-Central. 6 treni/ora.' },
+  { code:'FCO', city:'Roma Fiumicino',   iata:'FCO', transport:'Leonardo Express (Trenitalia)', owLoc:14.0, rtLoc:28.0, curr:'EUR', rate:1,     km:30, note:'€14 OW fisso. Non-stop 32 min per Roma Termini. Partenze ogni 15 min. Stazione in aeroporto (T3).' },
+  { code:'LAX', city:'Los Angeles',      iata:'LAX', transport:'FlyAway bus (Union Station)',   owLoc:9.75, rtLoc:19.5, curr:'USD', rate:0.92,  km:27, note:'$9.75 OW per Union Station. Prima prendere G Shuttle gratuito al FlyAway stop. ~40-50 min.' },
+  { code:'MXP', city:'Milano Malpensa',  iata:'MXP', transport:'Malpensa Express (Trenord)',    owLoc:15.0, rtLoc:25.0, curr:'EUR', rate:1,     km:50, note:'€15 OW / €25 A/R entro 30gg (online). Fermate: Centrale (52 min) e Cadorna (37 min). Navetta gratis da T2.' },
+  { code:'JFK', city:'New York JFK',     iata:'JFK', transport:'AirTrain + Subway (E/A)',       owLoc:11.4, rtLoc:22.8, curr:'USD', rate:0.92,  km:24, note:'$8.50 AirTrain + $2.90 Subway = $11.40 OW. Non esiste A/R (OW×2). ~50-60 min per Midtown.' },
+  { code:'EWR', city:'Newark',           iata:'EWR', transport:'NJ Transit + AirTrain',         owLoc:15.75,rtLoc:31.5, curr:'USD', rate:0.92,  km:22, note:'$15.75 OW tutto incluso (AirTrain + NJ Transit). ~30 min per Penn Station, NYC.' },
+  { code:'ORY', city:'Parigi Orly',      iata:'ORY', transport:'Metro L14 / Orlyval',           owLoc:14.0, rtLoc:28.0, curr:'EUR', rate:1,     km:23, note:'€14 OW (Ticket Paris Région Aéroports, dal 1/1/2025). Stesso ticket di CDG. Valido tutta rete IDF 2h.' },
+  { code:'CDG', city:'Parigi CDG',       iata:'CDG', transport:'RER B',                         owLoc:14.0, rtLoc:28.0, curr:'EUR', rate:1,     km:35, note:'€14 OW (stesso ticket Orly). ~35-40 min per Châtelet-Les Halles. Attenzione ai borseggiatori.' },
+  { code:'VIE', city:'Vienna',           iata:'VIE', transport:'CAT City Airport Train',        owLoc:14.9, rtLoc:24.9, curr:'EUR', rate:1,     km:18, note:'€14.90 OW / €24.90 A/R (ufficiale CAT). 16 min non-stop per Wien Mitte. Alternativa: S7 ÖBB ~€4, 23 min.' },
+  { code:'LHR', city:'Londra Heathrow',  iata:'LHR', transport:'Elizabeth Line',               owLoc:15.5, rtLoc:31.0, curr:'GBP', rate:1.17,  km:24, note:'£15.50 OW da apr 2026 (+12%). Alternativa Piccadilly Line £5.90 OW (~50 min). Heathrow Express £26 OW.' },
+  { code:'OSL', city:'Oslo Gardermoen',  iata:'OSL', transport:'Flytoget express',              owLoc:258,  rtLoc:516,  curr:'NOK', rate:0.089, km:47, note:'258 NOK (~€23) OW / 516 NOK (~€46) A/R. 19 min per Oslo S. Alternativa Vy: 129 NOK (~€11.5) OW, 23 min.' },
+  { code:'LTN', city:'Londra Luton',     iata:'LTN', transport:'Thameslink + DART',            owLoc:20.0, rtLoc:40.0, curr:'GBP', rate:1.17,  km:52, note:'~£20 OW off-peak (Thameslink + DART £4.90). Anytime fino £24. ~45-50 min per St Pancras International.' },
+  { code:'STN', city:'Londra Stansted',  iata:'STN', transport:'Stansted Express',             owLoc:22.0, rtLoc:44.0, curr:'GBP', rate:1.17,  km:47, note:'£22 OW walk-up / da £9.90 advance. A/R entro 1 mese. 48 min per Liverpool Street, Londra.' },
+  { code:'ARN', city:'Stoccolma ARN',    iata:'ARN', transport:'Arlanda Express',              owLoc:340,  rtLoc:640,  curr:'SEK', rate:0.087, km:40, note:'340 SEK (~€30) OW / 640 SEK (~€56) A/R valido 90 gg. 18 min non-stop per Stockholm C. SL commuter: 157 SEK suppl.' },
+];
+
+raw.forEach(d => {
+  d.owEur = +(d.owLoc * d.rate).toFixed(1);
+  d.rtEur = +(d.rtLoc * d.rate).toFixed(1);
+});
+
+// Sort by price ascending
+const data = [...raw].sort((a, b) => a.km - b.km);
+
+// Render notes
+const grid = document.getElementById('notesGrid');
+data.forEach(d => {
+  const locStr = d.curr !== 'EUR'
+    ? ` | ${d.curr} ${d.owLoc} OW`
+    : '';
+  const div = document.createElement('div');
+  div.className = 'note-item';
+  div.innerHTML = `
+    <div class="note-head">${d.code} – ${d.city}</div>
+    <div class="note-price">${d.transport} &nbsp;·&nbsp; €${d.owEur} OW / €${d.rtEur} A/R${locStr} &nbsp;·&nbsp; ${d.km} km</div>
+    <div class="note-body">${d.note}</div>`;
+  grid.appendChild(div);
+});
+
+// Chart height: 27 rows × 42px + margins
+const chartH = data.length * 42 + 80;
+const wrap = document.querySelector('.chart-box');
+wrap.style.height = (chartH + 60) + 'px';
+
+const ctx = document.getElementById('mainChart');
+ctx.style.height = chartH + 'px';
+
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: data.map(d => d.code),
+    datasets: [
+      {
+        label: 'A/R (€ equiv.)',
+        data: data.map(d => d.rtEur),
+        backgroundColor: '#3266ad',
+        borderRadius: 3,
+        yAxisID: 'y',
+        xAxisID: 'x',
+        order: 1
+      },
+      {
+        label: 'Distanza km',
+        data: data.map(d => d.km),
+        type: 'scatter',
+        backgroundColor: '#e8914a',
+        pointStyle: 'circle',
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        yAxisID: 'y',
+        xAxisID: 'x2',
+        order: 0
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: false,
+    maintainAspectRatio: false,
+    animation: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1c2128',
+        borderColor: '#30363d',
+        borderWidth: 1,
+        titleColor: '#e6edf3',
+        bodyColor: '#8b949e',
+        callbacks: {
+          title: items => {
+            const d = data[items[0].dataIndex];
+            return d.city + ' (' + d.code + ')';
+          },
+          label: item => {
+            const d = data[item.dataIndex];
+            if (item.dataset.label.includes('km')) return '  Distanza: ' + d.km + ' km dal centro';
+            const locStr = d.curr !== 'EUR' ? `  In ${d.curr}: ${d.owLoc} OW / ${d.rtLoc} A/R` : '';
+            return ['  Mezzo: ' + d.transport, `  OW: €${d.owEur}`, `  A/R: €${d.rtEur}`, locStr || null].filter(Boolean);
+          }
+        }
+      }
+    },
+    scales: {
+      y: {
+        ticks: { color: '#8b949e', font: { size: 12, family: 'Segoe UI, Arial, sans-serif' }, autoSkip: false },
+        grid: { color: 'rgba(255,255,255,0.06)' }
+      },
+      x: {
+        position: 'top',
+        title: { display: true, text: 'Prezzo A/R (€ equiv.)', color: '#58a6ff', font: { size: 11 } },
+        ticks: { color: '#8b949e', font: { size: 11 }, callback: v => '€' + v },
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        min: 0
+      },
+      x2: {
+        position: 'bottom',
+        title: { display: true, text: 'Distanza dal centro (km)', color: '#e8914a', font: { size: 11 } },
+        ticks: { color: '#e8914a', font: { size: 11 }, callback: v => v + ' km' },
+        grid: { display: false },
+        min: 0, max: 65
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
